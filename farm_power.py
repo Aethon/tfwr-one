@@ -1,32 +1,29 @@
-from common import ceil
+from common import *
+from farm_common import *
 import map
 import areas
 import contexts
-from farm_common import harvest_with_companion, plant_crop, NO_COSTS, get_unlock_yield
-import farm_hay
 import farm_context
+import farm_carrots
 import drones
+
+MIN_POWER = 50000
+MAX_POWER = 100000
 
 NO_OVERPLANTS = [ Entities.Sunflower ]
 
-def get_crop_costs(count, ctx):
-	if count < 1:
-		return NO_COSTS
+def farm_components(ctx, to_count):
+	total_plots_to_farm, final_count = calculate_plots_to_farm(ctx, to_count, Items.Power, Unlocks.Sunflowers, 8, False) # higher yield for harvesting in order
+	if total_plots_to_farm < 1:
+		return 0
 
-	_, _, cx, cy, _ = contexts.get_area(ctx)	
-	plot_yield = get_unlock_yield(Unlocks.Sunflowers) * 8 # harvested in order to get gain
-	crop_yield = cx * cy * plot_yield
-	crop_count = ceil(count / crop_yield)
-	total_yield = crop_count * crop_yield
+	costs = get_cost(Entities.Sunflower)
 
-	component_need_count = total_yield / plot_yield
-	component_costs = get_cost(Entities.Sunflower)
-	component_crop_costs = {}
-	for item in component_costs:
-		item_count = component_costs[item]
-		component_crop_costs[item] = farm.get_crop_costs(ctx, item, component_need_count * item_count)	
+	needed_carrots = costs[Items.Carrot] * total_plots_to_farm
+	if not farm_carrots.farm_crop(ctx, needed_carrots, False):
+		return -1
 	
-	return crop_count, total_yield, {}
+	return final_count
 
 def plant_sunflower():
 	if get_ground_type() != Grounds.Soil:
@@ -34,7 +31,6 @@ def plant_sunflower():
 	return plant(Entities.Sunflower)
 
 def _make_harvest_task(ctx, pat, hat):
-
 	def harvest_area():
 		if hat != None:
 			change_hat(hat)
@@ -76,10 +72,15 @@ def _make_plant_task(ctx, area, hat):
 
 	return plant_area
 
-def farm_crop(ctx):
-	
-	change_hat(Hats.Golden_Sunflower_Hat)
+def farm_crop(ctx, to_count = None):
+	final_count = farm_components(ctx, to_count)
+	if final_count < 0:
+		return False
+	if final_count < 1:
+		return True
 
+	announce_crop(Items.Power, final_count)
+	
 	work_areas = areas.divide(map.get_area(), 4, 4, 32, True)
 	direct_area = work_areas.pop()
 
@@ -102,7 +103,12 @@ def farm_crop(ctx):
 			drones.run_work(work, direct)
 
 		# until the goal is achieved
-		if farm_context.check_farming_goal(ctx):
+		if num_items(Items.Power) >= final_count:
 			return True
 	
 	return True
+
+def check_power(ctx):
+	have = num_items(Items.Power)
+	if have < MIN_POWER:
+		farm_crop(ctx, MAX_POWER)

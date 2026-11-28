@@ -16,15 +16,15 @@ _POWER_MAX = 60000
 
 # (order: int, crop: Entities, unlock: Unlocks, failure_rate: nun(0..1), farm: func(ctx), get_crop_cost: func(count, ctx))
 _crop_info = {}
-_crop_info[Items.Wood] = (0, Entities.Tree, Unlocks.Trees, 0.0, farm_wood.farm_crop, farm_wood.get_crop_costs)
-_crop_info[Items.Hay] = (1, Entities.Grass, Unlocks.Grass, 0.0, farm_hay.farm_crop, farm_hay.get_crop_costs)
-_crop_info[Items.Carrot] = (2, Entities.Carrot, Unlocks.Carrots, 0.0, farm_carrots.farm_crop, farm_carrots.get_crop_costs)
-_crop_info[Items.Pumpkin] = (3, Entities.Pumpkin, Unlocks.Pumpkins,  0.4, farm_pumpkin.farm_crop, farm_pumpkin.get_crop_costs)
-_crop_info[Items.Power] = (4, Entities.Sunflower, Unlocks.Sunflowers, 0.0, farm_power.farm_crop, farm_power.get_crop_costs)
-_crop_info[Items.Cactus] = (5, Entities.Cactus, Unlocks.Cactus, 0.0, farm_cactus.farm_crop, farm_cactus.get_crop_costs)
-_crop_info[Items.Weird_Substance] = (6, None, None, 0.0, farm_weird.farm_crop, farm_weird.get_crop_costs)
-_crop_info[Items.Bone] = (7, None, Unlocks.Dinosaurs, 0.0, farm_bones.farm_crop, farm_bones.get_crop_costs)
-_crop_info[Items.Gold] = (8, None, Unlocks.Treasure_Map, 0.0, farm_gold.farm_crop, farm_gold.get_crop_costs)
+_crop_info[Items.Wood] = (0, Entities.Tree, Unlocks.Trees, 0.0, farm_wood.farm_crop)
+_crop_info[Items.Hay] = (1, Entities.Grass, Unlocks.Grass, 0.0, farm_hay.farm_crop)
+_crop_info[Items.Carrot] = (2, Entities.Carrot, Unlocks.Carrots, 0.0, farm_carrots.farm_crop)
+_crop_info[Items.Pumpkin] = (3, Entities.Pumpkin, Unlocks.Pumpkins,  0.4, farm_pumpkin.farm_crop)
+_crop_info[Items.Power] = (4, Entities.Sunflower, Unlocks.Sunflowers, 0.0, farm_power.farm_crop)
+_crop_info[Items.Cactus] = (5, Entities.Cactus, Unlocks.Cactus, 0.0, farm_cactus.farm_crop)
+_crop_info[Items.Weird_Substance] = (6, None, None, 0.0, farm_weird.farm_crop)
+_crop_info[Items.Bone] = (7, None, Unlocks.Dinosaurs, 0.0, farm_bones.farm_crop)
+#_crop_info[Items.Gold] = (8, None, Unlocks.Treasure_Map, 0.0, farm_gold.farm_crop)
 
 def get_entity_for_item(item):
 	if item not in _crop_info:

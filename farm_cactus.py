@@ -6,25 +6,16 @@ from farm_common import harvest_with_companion, plant_crop, NO_COSTS, get_unlock
 CACTUS_LIST_KEY = "cactii"
 NO_OVERPLANTS = [ Entities.Cactus ]
 
-def get_crop_costs(count, ctx):
-	if count < 1:
-		return NO_COSTS
-
+def farm_components(ctx, count):
 	_, _, cx, cy, _ = contexts.get_area(ctx)
-	plot_yield = get_unlock_yield(Unlocks.Cactus)
-	plot_count = cx * cy
-	crop_yield = plot_count ** 2 * plot_yield
-	crops_needed = ceil(count / crop_yield)
-	total_yield = crop_count * crop_yield
-	
-	component_need_count = total_yield / plot_yield
-	component_costs = get_cost(Entities.Cactus)
-	component_crop_costs = {}
-	for item in component_costs:
-		item_count = component_costs[item]
-		component_crop_costs[item] = farm.get_crop_costs(ctx, item, component_count_needed * item_count)
-	
-	return crop_count, total_yield, component_crop_costs
+	total_plots_to_farm = calculate_plots_to_farm(ctx, to_count, Items.Cactus, Unlocks.Cactus, cx * cy, False) # yield is **2 for harvesting in order
+	if total_plots_to_farm < 1:
+		return True
+
+	costs = get_cost(Entities.Cactus)
+
+	needed_pumpkins = costs[Items.Pumpkin] * total_plots_to_farm
+	return farm_pumpkins.farm_crop(ctx, needed_pumpkins)
 
 def plant_cactus():
 	if get_ground_type() != Grounds.Soil:
@@ -137,7 +128,9 @@ def _sort_with_drones(ctx):
 		wait_for(drone)
 
 def farm_crop(ctx):
-	change_hat(Hats.Cactus_Hat)
+	if not farm_components(ctx, to_count):
+		return False
+	announce_crop(Items.Cactus, to_count)
 
 	# plant all cactii and wait for them to mature
 	x0, y0, cx, cy, _ = contexts.get_area(ctx)

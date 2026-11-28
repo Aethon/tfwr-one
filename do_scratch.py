@@ -6,14 +6,24 @@ import contexts
 # import farm
 import farm_context
 # import farm_weird
-# import farm_gold
+import farm_gold
 # import farm_cactus
 import farm_pumpkin
 # import farm_bones
-# import farm_carrots
+import farm_carrots
 import farm_power
+import farm_hay
+import farm_wood
 
-map.init(32, None)
+#unlocks = Unlocks
+#items = {Items.Weird_Substance : 1000000000, Items.Power: 1000000000}
+#globals = {}
+#seed = -1
+#simulate("maze_leaderboard", unlocks, items, globals, seed, 100)
+
+leaderboard_run(Leaderboards.Maze, "maze_leaderboard", 100)
+
+#map.init(None, None)
 
 # def color_d(info):
 #     area, id = info
@@ -39,9 +49,15 @@ map.init(32, None)
 #     spawn_drone(color_d, (sub, id))
 #     id = id + 1
 
-ctx = contexts.create_override(map.get_context())
-farm_context.set_farming_goal_check(ctx, Items.Pumpkin, 400000000)
-farm_pumpkin.farm_crop(ctx)
+#ctx = contexts.create_override(map.get_context())
+
+#farm_gold.farm_crop(ctx, 100000000)
+
+#while farm_pumpkin.farm_crop(ctx, 350000000):
+#    pass
+
+# farm_context.set_farming_goal_check(ctx, Items.Wood, 1500000000)
+# farm_carrots.farm_crop(ctx, 1300000000)
 
 # #farm.dump_crop_costs(Items.Hay, farm.get_crop_costs(map.get_context(), Items.Hay, 1000000))
 # #farm.dump_crop_costs(Items.Gold, farm.get_crop_costs(map.get_context(), Items.Gold, 1000000))

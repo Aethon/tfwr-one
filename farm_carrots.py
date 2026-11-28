@@ -1,87 +1,80 @@
-from common import ceil
+from common import *
+from farm_common import *
 import map
 import areas
 import contexts
-from farm_common import harvest_with_companion, plant_crop, NO_COSTS, get_unlock_yield, get_polyculture_yield
+import drones
 import farm_context
+import farm_hay
+import farm_wood
+import farm_power
 
 NO_OVERPLANTS = [ ]
 
-def get_crop_costs(count, ctx):
-	if count < 1:
-		return NO_COSTS
-	
-	_, _, cx, cy, _ = contexts.get_area(ctx)
-	plot_yield = get_unlock_yield(Unlocks.Carrots) * get_polyculture_yield()
-	crop_yield = cx * cy * plot_yield
-	crop_count = ceil(count / crop_yield)
-	total_yield = crop_count * crop_yield
+def farm_components(ctx, to_count, check_power = True):
+	total_plots_to_farm, final_count = calculate_plots_to_farm(ctx, to_count, Items.Carrot, Unlocks.Carrots, 1, True)
+	if total_plots_to_farm < 1:
+		return 0
 
-	component_need_count = total_yield / plot_yield
-	component_costs = get_cost(Entities.Carrot)
-	component_crop_costs = {}
-	for item in component_costs:
-		item_count = component_costs[item]
-		component_crop_costs[item] = farm.get_crop_costs(ctx, item, component_need_count * item_count)	
-	
-	return crop_count, total_yield, component_crop_costs
+	if check_power:
+		farm_power.check_power()
+
+	costs = get_cost(Entities.Carrot)
+
+	needed_hay = costs[Items.Hay] * total_plots_to_farm
+	if not farm_hay.farm_crop(ctx, needed_hay, False):
+		return -1
+
+	needed_wood = costs[Items.Wood] * total_plots_to_farm
+	if not farm_wood.farm_crop(ctx, needed_wood, False):
+		return -1
+
+	return final_count
 
 def plant_carrots():
 	if get_ground_type() != Grounds.Soil:
 		till()
 	return plant(Entities.Carrot)
 	
-# plant/harvest carrots
-def farm_plot(ctx):
-	global NO_OVERPLANTS
-	
-	harvest_with_companion(ctx, True, NO_OVERPLANTS)
-	plant_crop(ctx, plant_carrots)
-	return True
-		
-def farm_crop_block(ctx):
-	change_hat(Hats.Carrot_Hat)
-	pat = map.create_serpentine_pattern(ctx)
-	while True:
-		if not map.do_for_pattern(pat, farm_plot, ctx):
-			return False
-		if farm_context.check_farming_goal(ctx):
+def _make_farm_task(ctx, area, to_count, hat):
+	block_ctx = contexts.create_override_slice(ctx, area)
+	pat = map.create_serpentine_pattern(block_ctx)
+
+	def farm_area():
+		def farm_plot(_):
+			if get_entity_type() != Entities.Carrot:
+				harvest()
+			else:
+				harvest_with_companion(block_ctx, True, NO_OVERPLANTS)
+			plant_crop(block_ctx, plant_carrots)
 			return True
 
-def _farm_block(ctx, bx, by, bcx, bcy):
-	x0, y0, cx, cy, _ = contexts.get_area(ctx)
-	block_ctx = contexts.create_override_slice(ctx, areas.create_relative(bx * bcx, by * bcy, 4, 8))
-	drone = spawn_drone(farm_crop_block, block_ctx)
-	if drone != None:
-		return drone
-	
-	farm_crop_block(block_ctx)
-	return None
+		if hat != None:
+			change_hat(hat)
 
-def farm_crop(ctx):
+		while True:
+			if not map.do_for_pattern(pat, farm_plot, block_ctx):
+				return False
 
-	# plant all and patrol until healthy
-	x0, y0, cx, cy, _ = contexts.get_area(ctx)
-	map.move_to(cx // 2, cy // 2)
-	drones = []
-	for col in range(0, 8):
-		for row in range(0, 4):
-			drone = _farm_block(ctx, col, row, 4, 8)
-			if drone != None:
-				drones.append(drone)
-	for drone in drones:
-		wait_for(drone)
+			# until the goal is achieved
+			if num_items(Items.Carrot) >= to_count:
+				return True
 
-	# # plant all and patrol until healthy
-	# x0, y0, cx, cy, _ = contexts.get_area(ctx)
-	# drones = []
-	# for col in range(x0 + 1, x0 + cx):
-	# 	drone = spawn_drone(_plant_col_d, (col, y0, cy))
-	# 	drones.append(drone)
-	# _plant_col_d((x0, y0, cy))
-	# for drone in drones:
-	# 	wait_for(drone)
-	
-	#harvest()
+	return farm_area
+
+def farm_crop(ctx, to_count = None, check_power = True):
+	final_count = farm_components(ctx, to_count, check_power)
+	if final_count < 0:
+		return False
+	if final_count < 1:
+		return True
+
+	announce_crop(Items.Carrot, final_count)
+
+	work_areas = areas.divide(map.get_area(), 6, 6, 32, True)
+	work = []
+	for drone_area in work_areas:
+		work.append(_make_farm_task(ctx, drone_area, final_count, Hats.Carrot_Hat))
+	drones.run_work(work, None)
 
 	return True

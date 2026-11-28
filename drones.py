@@ -1,5 +1,14 @@
 
+def wait_for_all(drones):
+	results = []
+	for drone in drones:
+		results.append(wait_for(drone))
+	return results
+	
 def run_work(drone_work, direct_work):
+	if direct_work == None:
+		direct_work = []
+		
 	drone_results = []
 	direct_results = []
 
@@ -23,3 +32,4 @@ def run_work(drone_work, direct_work):
 			drone_results.append(wait_for(drone))
 
 	return (drone_results, direct_results)
+

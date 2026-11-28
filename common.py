@@ -22,3 +22,9 @@ def ceil(val):
 	if val % 1 == 0:
 		return whole
 	return whole + 1
+
+def error(message):
+	while True:
+		print("!!", message, "!!")
+		do_a_flip()
+		do_a_flip()

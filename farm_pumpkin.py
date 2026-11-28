@@ -1,31 +1,29 @@
-from common import ceil
+from common import *
 import map
 import drones
 import areas
 import contexts
 import farm_context
-from farm_common import harvest_with_companion, plant_crop, NO_COSTS, get_unlock_yield
+import farm_carrots
+import farm_power
+from farm_common import *
 
 NO_OVERPLANTS = [ Entities.Pumpkin ]
 
-def get_crop_costs(count, ctx):
-	if count < 1:
-		return NO_COSTS
-	
-	_, _, cx, cy, _ = contexts.get_area(ctx)
-	plot_yield = get_unlock_yield(Unlocks.Pumpkins) * 0.7 # reduced for failure rate (20% +breathing room)
-	crop_yield = cx * cy * min(6, min(cy, cy)) # big pumplink multiplier
-	crop_count = ceil(count / crop_yield)
-	total_yield = crop_count * crop_yield
+def farm_components(ctx, to_count):
+	total_plots_to_farm, final_count = calculate_plots_to_farm(ctx, to_count, Items.Pumpkin, Unlocks.Pumpkins, 0.7, False) # reduced for failure rate (20% + breathing room)
+	if total_plots_to_farm < 1:
+		return 0
 
-	component_need_count = total_yield / plot_yield
-	component_costs = get_cost(Entities.Pumpkin)
-	component_crop_costs = {}
-	for item in component_costs:
-		item_count = component_costs[item]
-		component_crop_costs[item] = farm.get_crop_costs(ctx, item, component_need_count * item_count)	
+	farm_power.check_power(ctx)
+
+	costs = get_cost(Entities.Pumpkin)
+
+	needed_carrots = costs[Items.Carrot] * total_plots_to_farm
+	if not farm_carrots.farm_crop(ctx, needed_carrots):
+		return -1
 	
-	return crop_count, total_yield, component_crop_costs
+	return final_count
 
 def plant_pumpkin():
 	if get_ground_type() != Grounds.Soil:
@@ -65,9 +63,14 @@ def _make_farm_task(ctx, area, hat):
 
 	return farm_area
 
-def farm_crop(ctx):
-	
-	change_hat(Hats.Pumpkin_Hat)
+def farm_crop(ctx, to_count):
+	final_count = farm_components(ctx, to_count)
+	if final_count < 0:
+		return False
+	if final_count < 1:
+		return True
+
+	announce_crop(Items.Pumpkin, final_count)
 
 	work_areas = areas.divide(map.get_area(), 4, 4, 32, True)
 	direct_area = work_areas.pop()
@@ -82,7 +85,7 @@ def farm_crop(ctx):
 		harvest()
 
 		# until the goal is achieved
-		if farm_context.check_farming_goal(ctx):
+		if num_items(Items.Pumpkin) >= final_count:
 			return True
 
 

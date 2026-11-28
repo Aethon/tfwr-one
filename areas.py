@@ -73,10 +73,8 @@ def divide_into(area, col_count, row_count, fill):
 	sy = (cy / row_count) // 1
 	
 	extra_x = 0
-	extra_y = 0
 	if fill:
 		extra_x = cx - sx * col_count
-		extra_y = cy - sy * row_count
 
 	sub_areas = []
 	if (rel):
@@ -87,6 +85,11 @@ def divide_into(area, col_count, row_count, fill):
 		tdx = sx
 		if extra_x > 0:
 			tdx = tdx + 1
+			extra_x = extra_x - 1
+
+		extra_y = 0
+		if fill:
+			extra_y = cy - sy * row_count
 
 		if (rel):
 			ty = 0
@@ -96,6 +99,8 @@ def divide_into(area, col_count, row_count, fill):
 			tdy = sy
 			if extra_y > 0:
 				tdy = tdy + 1
+				extra_y = extra_y - 1
+				
 			sub_areas.append(_create(tx, ty, tdx, tdy, rel))
 			ty = ty + tdy
 
@@ -134,4 +139,4 @@ def divide(area, min_cx, min_cy, max_areas, fill):
 	if best_area_count == 0:
 		return [area]
 
-	return divide_into(area, best_cols, best_rows, False)
+	return divide_into(area, best_cols, best_rows, fill)
